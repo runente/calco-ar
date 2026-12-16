@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+  <title>Calco AR</title>
+  <link rel="stylesheet" href="style.css">
+
+  <script type="importmap">
+    {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.js"}}
+  </script>
+
+  <!-- Motor open source de 8th Wall (MIT) + módulo SLAM (seguimiento de superficies) del binario oficial -->
+  <script async crossorigin="anonymous"
+    src="https://cdn.jsdelivr.net/npm/@8thwall/engine@0.1.0/dist/xr.js"
+    data-preload-chunks="slam: https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr-slam.js"></script>
+
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <canvas id="camerafeed"></canvas>
+  <!-- Fuera de las pantallas para que se pueda abrir también durante la AR -->
+  <input id="file" class="offscreen" type="file" accept="image/*">
+  <div id="gesture"></div>
+
+  <!-- Pantalla de inicio -->
+  <section id="start" class="screen">
+    <div class="start-inner">
+      <h1>Calco <span>AR</span></h1>
+      <p class="lead">Proyecta una imagen sobre una mesa o el piso y cálcala mirando a través del teléfono.</p>
+
+      <label class="pick" id="pick" for="file">
+        <img id="preview" alt="" hidden>
+        <span id="pickLabel">Elegir imagen</span>
+      </label>
+      <p id="startMsg" class="msg" hidden></p>
+
+      <label class="check">
+        <input id="absScale" type="checkbox">
+        <span>Escala real en cm <em>(experimental: al abrir la cámara mueve el teléfono unos segundos para calibrar)</em></span>
+      </label>
+
+      <button id="btnStart" class="primary" disabled>Cargando motor AR…</button>
+
+      <ul class="tips">
+        <li>Funciona mejor sobre superficies con textura: madera, tela, papel impreso, baldosa.</li>
+        <li>Al abrir la cámara, mueve el teléfono despacio unos segundos.</li>
+        <li>Si lo abriste desde WhatsApp o Instagram, ábrelo en Safari o Chrome.</li>
+      </ul>
+
+      <p class="credits">
+        Hecho con el motor open source de <a href="https://8thwall.org" target="_blank" rel="noopener">8th Wall</a> (MIT).
+        Incluye el módulo SLAM del XR Engine de Niantic Spatial, Inc.
+        (<a href="https://github.com/8thwall/engine/blob/main/LICENSE" target="_blank" rel="noopener">licencia</a>).
+      </p>
+    </div>
+  </section>
+
+  <!-- Interfaz durante la AR -->
+  <section id="ar" hidden>
+    <header class="topbar">
+      <div id="status" class="pill warn">Abriendo cámara…</div>
+      <button id="btnRecenter" class="icon" title="Reiniciar seguimiento" aria-label="Reiniciar seguimiento">↻</button>
+    </header>
+
+    <div id="placeBar" class="bottom">
+      <p class="hint">Apunta a la superficie: la imagen aparece en el centro.</p>
+      <button id="btnPlace" class="primary" disabled>Colocar aquí</button>
+    </div>
+
+    <div id="panel" class="bottom panel" hidden>
+      <div class="row">
+        <span class="lbl">Opacidad</span>
+        <input id="opacity" type="range" min="0.05" max="1" step="0.01" value="0.6">
+      </div>
+
+      <div class="seg" id="modes">
+        <button data-mode="0" class="on">Imagen</button>
+        <button data-mode="1">Líneas</button>
+        <button data-mode="2">Tinta</button>
+      </div>
+
+      <div class="row" id="detailRow" hidden>
+        <span class="lbl" id="detailLbl">Detalle</span>
+        <input id="detail" type="range" min="0" max="1" step="0.01" value="0.5">
+        <button id="btnColor" class="swatch" title="Color de línea" aria-label="Color de línea"></button>
+      </div>
+
+      <div class="row sizeRow" id="sizeRow" hidden>Ancho ≈ <b id="sizeCm">–</b> cm</div>
+
+      <div class="tools">
+        <button id="btnLock">Bloquear</button>
+        <button id="btnFlip">Espejo</button>
+        <button id="btnReplace">Reubicar</button>
+        <button id="btnPoints">Puntos</button>
+        <button id="btnImage">Imagen</button>
+        <button id="btnHide">Ocultar</button>
+      </div>
+      <p class="hint small" id="gestureHint">Arrastra para mover · pellizca para escalar · gira con dos dedos</p>
+    </div>
+
+    <button id="btnShowPanel" class="fab" hidden>Controles</button>
+  </section>
+
+  <!-- Errores -->
+  <section id="error" class="screen" hidden>
+    <div class="start-inner">
+      <h2>Algo falló</h2>
+      <p id="errorMsg"></p>
+      <button class="primary" onclick="location.reload()">Volver a empezar</button>
+    </div>
+  </section>
+</body>
+</html>
